@@ -1,0 +1,25 @@
+# Scan Performance Optimization API
+
+A Node.js and MongoDB based API optimized to scan and retrieve 200 records in under 1.5 seconds.
+
+## Features
+
+- Scan active users
+- Pagination support
+- MongoDB indexing
+- Lean queries for faster response
+- Selected field optimization
+- Response time measurement
+- Soft-delete and restore support
+
+## Tech Stack
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+
+## API Endpoint
+
+```http
+GET /api/users/scan?page=1&limit=200
