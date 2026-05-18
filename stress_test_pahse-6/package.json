@@ -1,0 +1,24 @@
+{
+  "name": "soft-delete-task-phase-4",
+  "version": "1.0.0",
+  "description": "soft-delete-task",
+  "license": "ISC",
+  "author": "shaikh md mazharuddin",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "stress": "node src/stress/stress-test.js"
+  },
+  "dependencies": {
+    "autocannon": "^8.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+    "mongoose": "^9.6.2",
+    "morgan": "^1.10.1",
+    "nodemon": "^3.1.14"
+  }
+}

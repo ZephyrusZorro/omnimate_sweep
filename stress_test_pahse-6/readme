@@ -1,0 +1,27 @@
+# API Stress Testing & Memory Monitoring
+
+A Node.js and MongoDB based API stress testing project to validate performance and memory stability under high load.
+
+## Features
+
+- Stress testing using autocannon
+- Memory usage monitoring
+- Optimized scan API
+- Pagination support
+- Lean queries
+- MongoDB indexing
+- Stable high-load request handling
+
+## Tech Stack
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- autocannon
+
+## Run Project
+
+```bash
+npm install
+npm run dev
