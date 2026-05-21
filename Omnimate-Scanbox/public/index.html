@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Document Scanner</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #0a0a0a;
+    --fg-dim: #6b6b6b;
+    --line: #e5e5e5;
+    --line-strong: #111111;
+    --card: #ffffff;
+    --muted-bg: #f6f6f6;
+    --shadow: 0 1px 0 rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { margin-bottom: 28px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+  header h1 {
+    margin: 0;
+    font-size: 32px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--fg);
+  }
+  header p { margin: 6px 0 0; color: var(--fg-dim); font-size: 15px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    margin: 0 0 6px; font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.14em; color: var(--fg-dim);
+  }
+  .hint { color: var(--fg-dim); font-size: 13px; }
+
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .filepick {
+    position: relative; display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1.5px dashed #c8c8c8;
+    background: var(--muted-bg);
+    cursor: pointer; transition: all .15s ease;
+    color: var(--fg);
+  }
+  .filepick:hover { border-color: var(--fg); background: #efefef; }
+  .filepick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .filepick .fname { color: var(--fg-dim); font-size: 13px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  button.btn {
+    appearance: none; border: 0; cursor: pointer;
+    padding: 11px 18px; border-radius: 10px;
+    font-size: 14px; font-weight: 600; color: #fff;
+    background: var(--line-strong);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  button.btn:hover { transform: translateY(-1px); background: #2a2a2a; }
+  button.btn:active { transform: translateY(0); }
+  button.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  button.ghost {
+    background: #fff; color: var(--fg);
+    border: 1px solid var(--line-strong);
+    box-shadow: none;
+  }
+  button.ghost:hover { background: var(--muted-bg); }
+
+  button.small { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+
+  .switch { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); cursor: pointer; user-select: none; }
+  .switch input { appearance: none; width: 36px; height: 20px; background: #e5e5e5; border: 1px solid var(--line); border-radius: 999px; position: relative; cursor: pointer; transition: background .15s; }
+  .switch input::after { content: ""; position: absolute; left: 2px; top: 1px; width: 16px; height: 16px; background: #fff; border: 1px solid var(--line); border-radius: 50%; transition: left .15s; }
+  .switch input:checked { background: #111; border-color: #111; }
+  .switch input:checked::after { left: 18px; border-color: #111; }
+
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--muted-bg); color: var(--fg); }
+  .badge.ok { background: #111; color: #fff; border-color: #111; }
+  .badge.fail { background: #fff; color: #111; border: 1px dashed #111; }
+  .badge.spin::before { content: "•"; display: inline-block; margin-right: 6px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+  .page-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    background: #fff;
+    box-shadow: var(--shadow);
+  }
+  .page-card .head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .page-card .title { font-weight: 700; font-size: 14px; }
+  .page-card .meta { color: var(--fg-dim); font-size: 12px; }
+  .page-card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .editor-wrap { display: flex; justify-content: center; align-items: center; padding: 4px; }
+  .editor {
+    position: relative; display: inline-block; user-select: none; touch-action: none;
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.10);
+    transform-origin: center center;
+    transition: transform .2s ease;
+  }
+  .editor img { display: block; max-width: min(820px, 90vw); max-height: 60vh; }
+  .editor svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .handle {
+    position: absolute; width: 22px; height: 22px;
+    background: #fff;
+    border: 3px solid #111;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    cursor: grab; box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    touch-action: none; transition: transform .08s ease, box-shadow .15s ease;
+  }
+  .handle:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+  .handle:active { cursor: grabbing; transform: translate(-50%, -50%) scale(1.1); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Document Scanner</h1>
+    <p>Pick up to 10 photos. Fine-tune corners, rotate if needed, download one PDF.</p>
+  </header>
+
+  <div class="card">
+    <h2>1 · Pick images (max 10)</h2>
+    <div class="row" style="margin-top:10px">
+      <label class="filepick">
+        <input type="file" id="file" accept="image/*" multiple>
+        <span>Choose files</span>
+        <span class="fname" id="fname">no files selected</span>
+      </label>
+    </div>
+    <p class="hint" style="margin: 12px 0 0">Detection runs automatically for each file. Drag the four dots to fine-tune.</p>
+  </div>
+
+  <div class="card" id="pages-card" style="display:none">
+    <h2>2 · Adjust pages</h2>
+    <div id="pages"></div>
+  </div>
+
+  <div class="card" id="confirm-card" style="display:none">
+    <h2>3 · Confirm &amp; download</h2>
+    <div class="row" style="margin-top: 10px">
+      <label class="switch">
+        <input type="checkbox" id="enhance">
+        <span>B/W scan look</span>
+      </label>
+      <button class="btn" id="finalize-btn">Download PDF</button>
+      <button class="btn ghost" id="restart-btn">Start over</button>
+      <span id="finalize-status"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MAX_FILES = 10;
+const pages = [];
+const $ = (sel) => document.querySelector(sel);
+
+$('#file').addEventListener('change', onFilesPicked);
+$('#finalize-btn').addEventListener('click', finalize);
+$('#restart-btn').addEventListener('click', () => location.reload());
+
+async function onFilesPicked(e) {
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) {
+    $('#fname').textContent = 'no files selected';
+    return;
+  }
+  if (files.length > MAX_FILES) {
+    alert('Please select at most ' + MAX_FILES + ' files.');
+    e.target.value = '';
+    return;
+  }
+  $('#fname').textContent = files.length + ' file(s) selected';
+
+  pages.length = 0;
+  $('#pages').innerHTML = '';
+  $('#pages-card').style.display = 'block';
+  $('#confirm-card').style.display = 'block';
+
+  for (let i = 0; i < files.length; i++) {
+    await detectAndAddPage(files[i], i + 1);
+  }
+}
+
+async function detectAndAddPage(file, num) {
+  const fd = new FormData();
+  fd.append('file', file);
+  let data;
+  try {
+    const r = await fetch('/detect', { method: 'POST', body: fd });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    data = await r.json();
+  } catch (err) {
+    alert('Detection failed for ' + file.name + ': ' + err.message);
+    return;
+  }
+  const page = {
+    id: data.id,
+    name: file.name,
+    imgW: data.width,
+    imgH: data.height,
+    dispW: 0, dispH: 0,
+    corners: data.corners.map(c => ({ x: c.x, y: c.y })),
+    rotate: 0,
+  };
+  buildPageCard(page, num);
+  pages.push(page);
+}
+
+function buildPageCard(page, num) {
+  const root = document.createElement('div');
+  root.className = 'page-card';
+  root.innerHTML =
+    '<div class="head">' +
+      '<div>' +
+        '<div class="title">Page ' + num + '</div>' +
+        '<div class="meta">' + escapeHtml(page.name) + '</div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="btn small ghost" data-act="rotate">Rotate ↻ (0°)</button>' +
+        '<button class="btn small ghost" data-act="remove">Remove</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="editor-wrap">' +
+      '<div class="editor">' +
+        '<img alt="" />' +
+        '<svg><polygon /></svg>' +
+        '<div class="handle" data-i="0"></div>' +
+        '<div class="handle" data-i="1"></div>' +
+        '<div class="handle" data-i="2"></div>' +
+        '<div class="handle" data-i="3"></div>' +
+      '</div>' +
+    '</div>';
+  $('#pages').appendChild(root);
+
+  page.root = root;
+  page.editorEl = root.querySelector('.editor');
+  page.wrapEl = root.querySelector('.editor-wrap');
+  page.img = root.querySelector('img');
+  page.svg = root.querySelector('svg');
+  page.poly = root.querySelector('polygon');
+  page.handles = root.querySelectorAll('.handle');
+
+  const rotateBtn = root.querySelector('[data-act="rotate"]');
+  rotateBtn.addEventListener('click', () => {
+    page.rotate = (page.rotate + 90) % 360;
+    rotateBtn.textContent = 'Rotate ↻ (' + page.rotate + '°)';
+    applyVisualRotation(page);
+  });
+  root.querySelector('[data-act="remove"]').addEventListener('click', () => {
+    root.remove();
+    const idx = pages.indexOf(page);
+    if (idx >= 0) pages.splice(idx, 1);
+    renumberCards();
+    if (pages.length === 0) {
+      $('#pages-card').style.display = 'none';
+      $('#confirm-card').style.display = 'none';
+    }
+  });
+
+  page.img.onload = () => {
+    page.dispW = page.img.clientWidth;
+    page.dispH = page.img.clientHeight;
+    page.svg.setAttribute('width', page.dispW);
+    page.svg.setAttribute('height', page.dispH);
+    applyVisualRotation(page);
+    renderPage(page);
+  };
+  page.img.src = '/image/' + page.id;
+
+  page.handles.forEach((h) => {
+    let dragging = false;
+    h.addEventListener('pointerdown', (e) => { dragging = true; h.setPointerCapture(e.pointerId); });
+    h.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const c = pointerToImageCoords(page, e.clientX, e.clientY);
+      const i = parseInt(h.dataset.i, 10);
+      page.corners[i] = c;
+      renderPage(page);
+    });
+    h.addEventListener('pointerup', (e) => {
+      dragging = false;
+      try { h.releasePointerCapture(e.pointerId); } catch {}
+    });
+    h.addEventListener('pointercancel', () => { dragging = false; });
+  });
+}
+
+function applyVisualRotation(page) {
+  if (!page.editorEl) return;
+  page.editorEl.style.transform = 'rotate(' + page.rotate + 'deg)';
+  // CSS transforms don't change layout, so manually reserve enough space in
+  // the wrapper so neighbouring cards aren't covered when rotated 90/270°.
+  const rotated = page.rotate === 90 || page.rotate === 270;
+  if (page.dispW && page.dispH && page.wrapEl) {
+    page.wrapEl.style.minHeight = (rotated ? page.dispW : page.dispH) + 'px';
+    page.wrapEl.style.minWidth = (rotated ? page.dispH : page.dispW) + 'px';
+  }
+}
+
+// Convert a pointer position (screen space) into un-rotated image-pixel
+// coordinates. The .editor container is rotated, so we invert that rotation
+// around its center to map back into the original image's coordinate frame.
+function pointerToImageCoords(page, clientX, clientY) {
+  const rect = page.img.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  const rad = -page.rotate * Math.PI / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const lx = dx * cos - dy * sin;
+  const ly = dx * sin + dy * cos;
+  const px = lx + page.dispW / 2;
+  const py = ly + page.dispH / 2;
+  return {
+    x: Math.max(0, Math.min(page.imgW, px * page.imgW / page.dispW)),
+    y: Math.max(0, Math.min(page.imgH, py * page.imgH / page.dispH)),
+  };
+}
+
+function renderPage(page) {
+  if (!page.dispW || !page.dispH) return;
+  const sx = page.dispW / page.imgW;
+  const sy = page.dispH / page.imgH;
+  page.handles.forEach((h, i) => {
+    h.style.left = (page.corners[i].x * sx) + 'px';
+    h.style.top = (page.corners[i].y * sy) + 'px';
+  });
+  page.poly.setAttribute('points', page.corners.map(c => (c.x * sx) + ',' + (c.y * sy)).join(' '));
+  page.poly.setAttribute('fill', 'rgba(0,0,0,0.10)');
+  page.poly.setAttribute('stroke', '#111');
+  page.poly.setAttribute('stroke-width', '2');
+  page.poly.setAttribute('stroke-linejoin', 'round');
+}
+
+function renumberCards() {
+  pages.forEach((p, i) => {
+    const t = p.root.querySelector('.title');
+    if (t) t.textContent = 'Page ' + (i + 1);
+  });
+}
+
+window.addEventListener('resize', () => {
+  pages.forEach((p) => {
+    if (!p.img) return;
+    // Temporarily clear transform so we can re-measure the natural display size.
+    if (p.editorEl) p.editorEl.style.transform = '';
+    p.dispW = p.img.clientWidth;
+    p.dispH = p.img.clientHeight;
+    p.svg.setAttribute('width', p.dispW);
+    p.svg.setAttribute('height', p.dispH);
+    applyVisualRotation(p);
+    renderPage(p);
+  });
+});
+
+function setStatus(sel, text, kind) {
+  const el = $(sel);
+  el.innerHTML = text ? '<span class="badge ' + (kind || '') + '">' + text + '</span>' : '';
+}
+
+async function finalize() {
+  if (pages.length === 0) { alert('Pick some files first.'); return; }
+  setStatus('#finalize-status', 'building PDF…', 'spin');
+  try {
+    const r = await fetch('/finalize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pages: pages.map(p => ({ id: p.id, corners: p.corners, rotate: p.rotate })),
+        enhance: $('#enhance').checked,
+      }),
+    });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'scan-' + Date.now() + '.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatus('#finalize-status', 'downloaded', 'ok');
+  } catch (e) {
+    setStatus('#finalize-status', 'failed: ' + e.message, 'fail');
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
