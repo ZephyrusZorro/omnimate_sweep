@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omnimate Rename Engine</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .container {
+      max-width: 1050px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; }
+    p { color: #4b5563; }
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 14px 0 8px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+    }
+    button {
+      border: none;
+      color: #fff;
+      background: #111827;
+      cursor: pointer;
+      margin-top: 14px;
+      font-weight: 700;
+    }
+    button:hover { opacity: 0.9; }
+    .secondary { background: #2563eb; }
+    .success { background: #16a34a; }
+    .danger { background: #dc2626; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 12px;
+      text-align: left;
+      word-break: break-word;
+    }
+    th {
+      background: #111827;
+      color: #fff;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 10px;
+      background: #eef2ff;
+      color: #3730a3;
+      margin-top: 12px;
+      display: none;
+    }
+    .file-list {
+      margin-top: 12px;
+      padding-left: 18px;
+      color: #374151;
+    }
+    a { color: #2563eb; font-weight: 700; }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+      .container { margin: 10px auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Omnimate Rename — Human Presets Engine</h1>
+      <p>Upload files, select a human-friendly template, preview renamed filenames, then confirm to rename safely.</p>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Upload Files</h2>
+        <label>Select files</label>
+        <input type="file" id="files" multiple />
+        <button onclick="uploadFiles()">Upload Files</button>
+        <ul id="uploadedList" class="file-list"></ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Select Template</h2>
+        <label>Category</label>
+        <select id="category" onchange="toggleTopicInput()">
+          <option value="photos">Photos</option>
+          <option value="receipts">Receipts</option>
+          <option value="downloads">Downloads</option>
+        </select>
+
+        <div id="topicBox" style="display:none;">
+          <label>Download Topic</label>
+          <input type="text" id="topic" placeholder="Example: Backend, College, Reports" />
+        </div>
+
+        <button class="secondary" onclick="previewRename()">Preview Rename</button>
+        <button class="success" onclick="confirmRename()">Confirm Rename</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Preview Before Rename</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Original Name</th>
+            <th>Current Server Name</th>
+            <th>New Name</th>
+          </tr>
+        </thead>
+        <tbody id="previewTable">
+          <tr>
+            <td colspan="3">No preview generated yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Renamed Files</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Before</th>
+            <th>After</th>
+            <th>Open</th>
+          </tr>
+        </thead>
+        <tbody id="renamedTable">
+          <tr>
+            <td colspan="3">No files renamed yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let uploadedFileIds = [];
+
+    function showStatus(message, isError = false) {
+      const status = document.getElementById("status");
+      status.style.display = "block";
+      status.style.background = isError ? "#fee2e2" : "#eef2ff";
+      status.style.color = isError ? "#991b1b" : "#3730a3";
+      status.textContent = message;
+    }
+
+    function toggleTopicInput() {
+      const category = document.getElementById("category").value;
+      document.getElementById("topicBox").style.display = category === "downloads" ? "block" : "none";
+    }
+
+    async function uploadFiles() {
+      try {
+        const files = document.getElementById("files").files;
+        if (!files.length) return showStatus("Please select at least one file.", true);
+
+        const formData = new FormData();
+        for (const file of files) formData.append("files", file);
+
+        const res = await fetch("/api/files/upload", {
+          method: "POST",
+          body: formData
+        });
+
+        const result = await res.json();
+        if (!result.success) throw new Error(result.message);
+
+        uploadedFileIds = result.data.map(file => file._id);
+
+        const uploadedList = document.getElementById("uploadedList");
+        uploadedList.innerHTML = result.data.map(file => `<li>${file.originalName}</li>`).join("");
+
+        document.getElementById("previewTable").innerHTML = `<tr><td colspan="3">Files uploaded. Now click Preview Rename.</td></tr>`;
+        showStatus("Files uploaded successfully.");
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    }
+
+    async function previewRename() {
+      try {
+        if (!uploadedFileIds.length) return showStatus("Please upload files first.", true);
+
+        const category = document.getElementById("category").value;
+        const topic = document.getElementById("topic").value || "General";
+
+        const res = await fetch("/api/files/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileIds: uploadedFileIds, category, topic })
+        });
+
+        const result = await res.json();
+        if (!result.success) throw new Error(result.message);
+
+        const previewTable = document.getElementById("previewTable");
+        previewTable.innerHTML = result.data.map(item => `
+          <tr>
+            <td>${item.originalName}</td>
+            <td>${item.before}</td>
+            <td><strong>${item.after}</strong></td>
+          </tr>
+        `).join("");
+
+        showStatus("Preview generated. Check names, then click Confirm Rename.");
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    }
+
+    async function confirmRename() {
+      try {
+        if (!uploadedFileIds.length) return showStatus("Please upload files first.", true);
+
+        const category = document.getElementById("category").value;
+        const topic = document.getElementById("topic").value || "General";
+
+        const res = await fetch("/api/files/rename", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileIds: uploadedFileIds, category, topic })
+        });
+
+        const result = await res.json();
+        if (!result.success) throw new Error(result.message);
+
+        const renamedTable = document.getElementById("renamedTable");
+        renamedTable.innerHTML = result.data.map(item => `
+          <tr>
+            <td>${item.before}</td>
+            <td><strong>${item.after}</strong></td>
+            <td><a href="${item.url}" target="_blank">Open</a></td>
+          </tr>
+        `).join("");
+
+        showStatus("Files renamed successfully.");
+        uploadedFileIds = [];
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    }
+  </script>
+</body>
+</html>
