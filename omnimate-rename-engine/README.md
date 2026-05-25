@@ -91,48 +91,7 @@ Services
 MongoDB + File System
 ```
 
----
 
-
-```txt
-omnimate-rename-engine/
-│
-├── config/
-│   └── db.js
-│
-├── controllers/
-│   └── file.controller.js
-│
-├── middlewares/
-│   ├── errorHandler.js
-│   └── upload.middleware.js
-│
-├── models/
-│   └── file.model.js
-│
-├── public/
-│   └── index.html
-│
-├── routes/
-│   └── file.routes.js
-│
-├── services/
-│   └── rename.service.js
-│
-├── uploads/
-│
-├── utils/
-│   ├── date.util.js
-│   └── fileName.util.js
-│
-├── .env
-├── .env.example
-├── package.json
-├── README.md
-└── server.js
-```
-
----
 
 # Installation
 
